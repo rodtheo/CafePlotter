@@ -14,13 +14,16 @@ from Bio.Phylo.BaseTree import Tree
 class CafeParser:
     """CAFE5 Output File Parser Class"""
 
-    def __init__(self, target_dir: str | Path):
+    def __init__(self, target_dir: str | Path, pvalue_threshold: float = 0.05):
         """
         Parameters
         ----------
         target_dir : str | Path
             Parse target CAFE5 result directory
+        pvalue_threshold : float, optional
+            P-value threshold for filtering significant gene families (default: 0.05)
         """
+        self.pvalue_threshold = pvalue_threshold
         target_dir = Path(target_dir)
         self._asr_tree_file = next(target_dir.glob("*_asr.tre"))
         self._branch_prob_file = next(target_dir.glob("*_branch_probabilities.tab"))
@@ -165,8 +168,10 @@ class CafeParser:
 
     @cached_property
     def signif_famid_list(self) -> list[str]:
-        """Significant gene family id"""
-        return [fr.famid for fr in self.family_results if fr.is_signif]
+        """Significant gene family id (filtered by pvalue_threshold)"""
+        return [fr.famid for fr in self.family_results if fr.pvalue <= self.pvalue_threshold]
+        #"""Significant gene family id"""
+        #return [fr.famid for fr in self.family_results if fr.is_signif]
 
     @cached_property
     def taxonid_list(self) -> list[str]:

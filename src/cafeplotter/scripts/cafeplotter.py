@@ -19,6 +19,7 @@ def main():
 def run(
     indir: Path,
     outdir: Path,
+    pvalue_threshold: float = 0.05,
     format: str = "png",
     fig_height: float = 0.5,
     fig_width: float = 8.0,
@@ -34,7 +35,7 @@ def run(
     """Plot CAFE5 gene family expansion/contraction result"""
     # Parse CAFE5 output result
     print("\nParsing CAFE5 result files...\n")
-    cp = CafeParser(indir)
+    cp = CafeParser(indir, pvalue_threshold=pvalue_threshold)
     outdir.mkdir(exist_ok=True)
 
     # Output CAFE5 gene expansion/contraction result summary for each family and taxon.
@@ -57,10 +58,18 @@ def run(
     print("Plot Summary of All Expansion/Contraction Gene Family Tree:")
     print(f" => `{all_gene_family_plot_file}`\n")
     tp = TreePlotter(cp.asr_trees[0], **tree_plot_props)
-    for clade_result in cp.clade_results:
-        label = f"{clade_result.increase_label} / {clade_result.decrease_label}"
-        tp.text_on_node(clade_result.taxonid, label, size=count_label_size)
-    tp.set_title("Summary of All Expansion/Contraction Gene Family")
+    taxonid2increase = cp.get_taxonid2total_increase(only_signif=True)
+    taxonid2decrease = cp.get_taxonid2total_decrease(only_signif=True)
+    for taxonid in cp.taxonid_list:
+        increase = taxonid2increase[taxonid]
+        decrease = taxonid2decrease[taxonid]
+        label = f"+{increase} / {decrease}"
+        tp.text_on_node(taxonid, label, size=count_label_size)
+    # for clade_result in cp.clade_results:
+    #     label = f"{clade_result.increase_label} / {clade_result.decrease_label}"
+    #     tp.text_on_node(clade_result.taxonid, label, size=count_label_size)
+    # tp.set_title("Summary of All Expansion/Contraction Gene Family")
+    tp.set_title(f"Summary of Expansion/Contraction Gene Families (p ≤ {cp.pvalue_threshold})")
     tp.savefig(all_gene_family_plot_file, dpi=dpi)
 
     # Plot each gene family expansion/contraction tree
@@ -286,6 +295,13 @@ def get_args() -> argparse.Namespace:
         type=int,
         help=f"Figure DPI (Default: {default_dpi})",
         default=default_dpi,
+        metavar="",
+    )
+    general_opts.add_argument(
+        "--pvalue_threshold",
+        type=float,
+        help="P-value threshold for filtering significant gene families (Default: 0.05)",
+        default=0.05,
         metavar="",
     )
     return parser.parse_args()

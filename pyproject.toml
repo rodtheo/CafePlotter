@@ -22,7 +22,7 @@ include = ["tests"]
 packages = [{ include = "cafeplotter", from = "src" }]
 
 [tool.poetry.scripts]
-cafeplotter = "cafeplotter.scripts:cafeplotter.main"
+cafeplotter = "cafeplotter.scripts.cafeplotter:main"
 
 [tool.pytest.ini_options]
 minversion = "6.0"
